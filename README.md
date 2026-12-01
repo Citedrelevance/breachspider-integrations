@@ -1,0 +1,21 @@
+# BreachSpider integrations
+
+Ready-to-use integrations for [BreachSpider](https://breachspider.com), which matches industrial (ICS/OT) and IT
+devices to the CVEs that affect their exact firmware version, with the source and the vendor fix for each finding.
+
+| Folder | Platform | Status |
+|---|---|---|
+| [postman/](postman/) | Postman collection (v2.1) | Tested with newman against the live API (demo mode) |
+| [zapier/](zapier/) | Zapier Platform app | Tested with Zapier's test harness against the live API; schema valid |
+
+Other integrations live in their own repositories:
+[MCP server](https://github.com/Citedrelevance/breachspider-mcp) ·
+[n8n node](https://github.com/Citedrelevance/n8n-nodes-breachspider) ·
+[Node-RED nodes](https://github.com/Citedrelevance/node-red-contrib-breachspider) ·
+[LangChain tools](https://github.com/Citedrelevance/langchain-breachspider).
+
+**Try without a key:** every integration here falls back to a public demo token (`POST /api/v1/auth/demo-token`),
+which checks the published example devices only. For your own devices get a key (free 14-day trial) at
+https://breachspider.com/developers.
+
+API docs: https://breachspider.com/docs/api/overview/ · OpenAPI: https://breachspider.com/openapi.json

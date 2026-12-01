@@ -1,0 +1,468 @@
+{
+  "info": {
+    "name": "BreachSpider API",
+    "_postman_id": "6f3e2f0a-5b1e-4d0c-9e57-6b9c2b7a0d11",
+    "description": "BreachSpider matches industrial (ICS/OT) and IT devices to the CVEs that affect their exact firmware version, with the source and vendor fix for each finding.\n\n**Try it without a key:** leave `apiKey` empty and the collection uses a public demo token, which checks the example devices only (Moxa EDS-518A V3.5, Siemens SCALANCE XC208 V4.2.0, Siemens SCALANCE X200 5.2.0, Rockwell 1756-EN2TR Series C 11.002, Schneider EGX150/Link150 5.0.24, ABB AC500 CPU Firmware 3.8.0).\n\n**Your own devices:** set `apiKey` (starts with `bs_live_`). Free 14-day trial key: https://breachspider.com/developers\n\nDocs: https://breachspider.com/docs/api/overview/ \u00b7 OpenAPI: https://breachspider.com/openapi.json",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Use your API key when set; otherwise mint a public demo token (example devices only, 24 h).",
+          "const key = pm.collectionVariables.get('apiKey') || pm.environment.get('apiKey');",
+          "if (key) {",
+          "  pm.collectionVariables.set('token', key);",
+          "} else if (!pm.collectionVariables.get('demoToken')) {",
+          "  pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/api/v1/auth/demo-token', method: 'POST' }, (err, res) => {",
+          "    if (!err && res.code === 200) {",
+          "      pm.collectionVariables.set('demoToken', res.json().token);",
+          "      pm.collectionVariables.set('token', res.json().token);",
+          "    }",
+          "  });",
+          "} else {",
+          "  pm.collectionVariables.set('token', pm.collectionVariables.get('demoToken'));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://breachspider.com"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "description": "Your BreachSpider API key. Leave empty for demo mode."
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "demoToken",
+      "value": ""
+    },
+    {
+      "key": "resultHash",
+      "value": ""
+    },
+    {
+      "key": "statusHash",
+      "value": ""
+    },
+    {
+      "key": "vendorId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health ping",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/health/ping",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health",
+            "ping"
+          ]
+        },
+        "description": "Answers without a key.",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Devices",
+      "item": [
+        {
+          "name": "Check a device",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets/correlate-cves",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assets",
+                "correlate-cves"
+              ]
+            },
+            "description": "CVEs that affect one device at its exact version, each with the affected range, its source and the vendor fix. Send vendor, product and version as your inventory writes them (no CPE). Use a neutral asset_id; never host names, IP or MAC addresses or serial numbers.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assets\": [\n    {\n      \"asset_id\": \"SWITCH-01\",\n      \"vendor\": \"Moxa\",\n      \"product\": \"EDS-518A\",\n      \"version\": \"V3.5\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });",
+                  "const r = body.data.results[0];",
+                  "pm.test('device resolved', () => pm.expect(r.resolution.status).to.eql('resolved'));",
+                  "pm.test('findings carry applicability and fix', () => { pm.expect(r.cves.length).to.be.above(0); pm.expect(r.cves[0]).to.have.property('applicability'); pm.expect(r.cves[0]).to.have.property('fix'); });",
+                  "pm.test('result_hash returned', () => pm.expect(r.result_hash).to.match(/^sha256:/));",
+                  "pm.collectionVariables.set('resultHash', r.result_hash);",
+                  "pm.collectionVariables.set('statusHash', r.status_hash || '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check several devices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets/correlate-cves",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assets",
+                "correlate-cves"
+              ]
+            },
+            "description": "Up to 25 devices per call on a trial key; one result per device.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assets\": [\n    {\n      \"asset_id\": \"SWITCH-01\",\n      \"vendor\": \"Moxa\",\n      \"product\": \"EDS-518A\",\n      \"version\": \"V3.5\"\n    },\n    {\n      \"asset_id\": \"SWITCH-02\",\n      \"vendor\": \"Siemens\",\n      \"product\": \"SCALANCE XC208\",\n      \"version\": \"V4.2.0\"\n    },\n    {\n      \"asset_id\": \"PLC-COMMS-01\",\n      \"vendor\": \"Rockwell Automation\",\n      \"product\": \"1756-EN2TR Series C\",\n      \"version\": \"11.002\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });",
+                  "pm.test('one result per device', () => pm.expect(body.data.results.length).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check for changes",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets/correlate-cves/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assets",
+                "correlate-cves",
+                "check"
+              ]
+            },
+            "description": "Re-checks devices by the result_hash of an earlier check (set by 'Check a device'). Much cheaper than a full check; send status_hash to also learn about known-exploited, lifecycle and firmware changes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assets\": [\n    {\n      \"asset_id\": \"SWITCH-01\",\n      \"vendor\": \"Moxa\",\n      \"product\": \"EDS-518A\",\n      \"version\": \"V3.5\",\n      \"result_hash\": \"{{resultHash}}\",\n      \"status_hash\": \"{{statusHash}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });",
+                  "pm.test('unchanged since the check above', () => pm.expect(body.data.results[0].changed).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CVEs",
+      "item": [
+        {
+          "name": "Look up a CVE",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cves/CVE-2024-9137",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cves",
+                "CVE-2024-9137"
+              ]
+            },
+            "description": "One CVE with CVSS, EPSS, CISA KEV status, affected vendors and products, and references."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });",
+                  "pm.test('the CVE asked for', () => pm.expect(body.data.cve_id).to.eql('CVE-2024-9137'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Known exploited CVEs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/cves/kev?per_page=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "cves",
+                "kev"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": "CVEs in the CISA Known Exploited Vulnerabilities catalog, newest first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });",
+                  "pm.test('a list', () => pm.expect(body.data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Find a vendor",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/vendors?q=moxa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog",
+                "vendors"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "moxa"
+                }
+              ]
+            },
+            "description": "Vendor ids for catalog searches."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });",
+                  "pm.collectionVariables.set('vendorId', body.data[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Find a product",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/catalog/products?vendor_id={{vendorId}}&q=EDS-518A",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "catalog",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "vendor_id",
+                  "value": "{{vendorId}}"
+                },
+                {
+                  "key": "q",
+                  "value": "EDS-518A"
+                }
+              ]
+            },
+            "description": "Products of one vendor as the catalog names them (vendor_id from 'Find a vendor')."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
