@@ -22,3 +22,8 @@ which checks the published example devices only. For your own devices get a key 
 https://breachspider.com/developers.
 
 API docs: https://breachspider.com/docs/api/overview/ · OpenAPI: https://breachspider.com/openapi.json
+
+## Free trial and plans
+
+[Start a free 14-day trial](https://breachspider.com/developers/start?from=github-integrations): 750 device checks, no card needed.
+Monthly plans cover every integration: [see plans and pricing](https://breachspider.com/developers/pricing).
