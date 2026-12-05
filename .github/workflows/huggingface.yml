@@ -20,4 +20,4 @@ jobs:
       - run: pip install -q huggingface_hub==2.6.0
       - env:
           HF_OIDC_RESOURCE: spaces/${{ matrix.space }}
-        run: hf upload ${{ matrix.space }} ./${{ matrix.folder }} . --repo-type space --commit-message "Publish ${GITHUB_SHA::7}"
+        run: hf upload ${{ matrix.space }} ./${{ matrix.folder }} . --repo-type space --delete "*" --commit-message "Publish ${GITHUB_SHA::7}"
