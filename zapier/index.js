@@ -18,7 +18,7 @@ const handleErrors = (response, z) => {
   if (response.status >= 400 && !response.skipThrowForStatus) {
     const err = (response.data && response.data.error) || {};
     const message = `BreachSpider ${response.status}${err.code ? ' ' + err.code : ''}: ${err.message || 'request failed'}`;
-    if (response.status === 401) throw new z.errors.RefreshAuthError(message);
+    if (response.status === 401) throw new z.errors.ExpiredAuthError(message);
     if (response.status === 429 || err.retryable === true) throw new z.errors.ThrottledError(message, 60);
     throw new z.errors.Error(message, err.code || 'ApiError', response.status);
   }
