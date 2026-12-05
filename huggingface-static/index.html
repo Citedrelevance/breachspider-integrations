@@ -1,13 +1,33 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BreachSpider device check</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;max-width:620px;margin:0 auto;padding:24px 16px;color:#0f1f33;background:#fff}h1{font-size:26px;line-height:1.2;margin:0 0 8px}label{display:block;font-weight:600;margin:14px 0 4px}input{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid #8a99ab;border-radius:8px;background:#fff;color:inherit}button{font:inherit;font-weight:600;margin-top:18px;padding:11px 20px;border:0;border-radius:8px;background:#0b5cad;color:#fff;cursor:pointer}a{color:#0b5cad}li{margin:6px 0}</style></head>
-<body><h1>Which CVEs affect this device?</h1>
-<p>Enter an industrial or IT device and its firmware version. The result opens on breachspider.com, with the source of each finding and the fix where known.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BreachSpider device check</title><link rel="icon" href="logo.svg">
+<style>
+:root{--bg:#fff;--ink:#0f1f33;--soft:#51637a;--line:#c9d3df;--blue:#0b5cad;--on:#fff;--chip:#eaf2fb}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1520;--ink:#e8eef6;--soft:#a5b4c7;--line:#33445a;--blue:#6db3ff;--on:#08131f;--chip:#17283c}}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px 40px;color:var(--ink);background:var(--bg)}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 20px;font-weight:700;font-size:18px}.brand a{color:inherit;text-decoration:none}
+h1{font-size:28px;line-height:1.2;margin:0 0 8px}h2{font-size:19px;margin:34px 0 8px}p{margin:0 0 12px}.soft{color:var(--soft);font-size:15px}
+a{color:var(--blue)}label{display:block;font-weight:600;margin:14px 0 4px}
+input{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit}
+button{font:inherit;cursor:pointer}.go{font-weight:600;margin-top:18px;padding:12px 22px;border:0;border-radius:8px;background:var(--blue);color:var(--on)}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.ex button{border:1px solid var(--line);background:var(--chip);color:inherit;border-radius:8px;padding:8px 12px;font-size:14px;text-align:left}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}li{margin:6px 0}ul{padding-left:20px}code{background:var(--chip);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+</style></head>
+<body><p class="brand"><img src="logo.svg" alt="" width="34" height="34"><a href="https://breachspider.com/?from=huggingface" target="_blank" rel="noopener">BreachSpider</a></p>
+<h1>Which CVEs affect this device?</h1>
+<p>Enter an industrial or IT device and its firmware version. The check opens on breachspider.com, with the source of each finding and the fix where known.</p>
 <form action="https://breachspider.com/check" method="get" target="_blank"><input type="hidden" name="from" value="huggingface">
-<label for="v">Vendor</label><input id="v" name="vendor" value="Moxa" required maxlength="100">
-<label for="p">Product</label><input id="p" name="product" value="EDS-518A" required maxlength="100">
-<label for="n">Firmware version</label><input id="n" name="version" value="V3.5" maxlength="100">
-<button>Open the check</button></form>
+<label for="v">Vendor</label><input id="v" name="vendor" value="Moxa" required maxlength="100" autocomplete="off">
+<label for="p">Product</label><input id="p" name="product" value="EDS-518A" required maxlength="100" autocomplete="off">
+<label for="n">Firmware version</label><input id="n" name="version" value="V3.5" maxlength="100" autocomplete="off">
+<button class="go">Open the check</button></form>
+<h2>Try an example</h2>
+<div class="ex"><button type="button" data-d="Siemens|SCALANCE XC208|V4.2.0">Siemens SCALANCE XC208 V4.2.0</button><button type="button" data-d="Rockwell Automation|1756-EN2TR Series C|11.002">Rockwell 1756-EN2TR Series C 11.002</button><button type="button" data-d="ABB|AC500 CPU Firmware|3.8.0">ABB AC500 CPU Firmware 3.8.0</button></div>
 <h2>Use it from your own tools</h2>
-<ul><li><a href="https://github.com/Citedrelevance/breachspider-mcp" target="_blank" rel="noopener">MCP server for AI agents</a></li><li><a href="https://pypi.org/project/langchain-breachspider/" target="_blank" rel="noopener">LangChain tools</a></li><li><a href="https://www.postman.com/breachspider-2399310/breachspider-api" target="_blank" rel="noopener">Postman collection</a></li><li><a href="https://breachspider.com/developers/start?from=huggingface" target="_blank" rel="noopener">Free 14-day API trial</a>, no card needed</li></ul>
+<ul><li><a href="https://github.com/Citedrelevance/breachspider-mcp" target="_blank" rel="noopener">MCP server for AI agents</a>: <code>pipx install breachspider-mcp</code></li>
+<li><a href="https://pypi.org/project/langchain-breachspider/" target="_blank" rel="noopener">LangChain tools</a>: <code>pip install langchain-breachspider</code></li>
+<li><a href="https://pypi.org/project/breachspider/" target="_blank" rel="noopener">Python SDK</a>: <code>pip install breachspider</code></li>
+<li><a href="https://www.postman.com/breachspider-2399310/breachspider-api" target="_blank" rel="noopener">Postman collection</a></li></ul>
+<p><a href="https://breachspider.com/developers/start?from=huggingface" target="_blank" rel="noopener">Start a free 14-day API trial</a>: 750 device checks, no card needed.</p>
+<p class="soft">A device with no listed CVE is not proven secure. Do not enter host names, addresses or serial numbers.</p>
+<script>document.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){b.dataset.d.split("|").forEach(function(x,i){document.getElementById("vpn"[i]).value=x});document.querySelector(".go").focus()}})</script>
 </body></html>

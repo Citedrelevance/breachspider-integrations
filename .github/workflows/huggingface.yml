@@ -1,0 +1,23 @@
+name: Publish to Hugging Face
+on:
+  push:
+    branches: [main]
+    paths: ['huggingface-static/**', 'huggingface-org-card/**', '.github/workflows/huggingface.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write # proves this workflow's identity to Hugging Face; no token is stored
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { space: BreachSpider/device-check, folder: huggingface-static }
+          - { space: BreachSpider/README, folder: huggingface-org-card }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q huggingface_hub==2.6.0
+      - env:
+          HF_OIDC_RESOURCE: spaces/${{ matrix.space }}
+        run: hf upload ${{ matrix.space }} ./${{ matrix.folder }} . --repo-type space --commit-message "Publish ${GITHUB_SHA::7}"
