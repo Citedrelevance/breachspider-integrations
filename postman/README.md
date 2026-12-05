@@ -1,16 +1,18 @@
 # BreachSpider Postman collection
 
-Import `BreachSpider.postman_collection.json` in Postman (**Import > File**). Leave the `apiKey` collection variable empty
-to run against the example devices in demo mode, or set it to your key (free trial at
-https://breachspider.com/developers).
+In Postman, choose **Import** and paste this link:
 
-Requests: health ping; check a device; check several devices; check for changes (reuses the result hash); look up a
-CVE; known exploited CVEs; find a vendor; find a product. Each request has tests.
-
-Run from the command line:
-
-```bash
-npx newman@6.2.1 run BreachSpider.postman_collection.json
+```
+https://raw.githubusercontent.com/Citedrelevance/breachspider-integrations/main/postman/BreachSpider.postman_collection.json
 ```
 
-Regenerate the collection: `python3 build_collection.py`.
+Leave the `bearerToken` variable empty to use the example devices, or paste your API key. Get one with the
+[free trial](https://breachspider.com/developers/start?from=github-postman): 14 days, 750 device checks, no card needed.
+
+Run every request from the command line:
+
+```bash
+npx newman@6.2.1 run BreachSpider.postman_collection.json --delay-request 700
+```
+
+To rebuild the collection, run `python3 build_collection.py`.

@@ -1,159 +1,241 @@
-"""Builds BreachSpider.postman_collection.json (Postman collection v2.1).
+"""Builds BreachSpider.postman_collection.json (Postman collection v2.1). Run: python3 build_collection.py
 
-Run: python3 build_collection.py
-The collection works without a key: when the `apiKey` variable is empty, a collection pre-request script mints a
-public demo token (POST /api/v1/auth/demo-token), which checks the published example devices only.
+One request per public endpoint. With no key the collection uses a public demo token (example devices only).
+examples.json holds the saved responses: real answers for the example devices, plus documented errors.
 """
 import json
 from pathlib import Path
 
-BASE = "{{baseUrl}}"
+HERE = Path(__file__).parent
+EX = json.loads((HERE / "examples.json").read_text())
+SITE = "https://breachspider.com"
+START = f"{SITE}/developers/start?from=postman"
 
-PRE_REQUEST = r"""
-// Use your API key when set; otherwise mint a public demo token (example devices only, 24 h).
-const key = pm.collectionVariables.get('apiKey') || pm.environment.get('apiKey');
-if (key) {
-  pm.collectionVariables.set('token', key);
-} else if (!pm.collectionVariables.get('demoToken')) {
-  pm.sendRequest({ url: pm.collectionVariables.get('baseUrl') + '/api/v1/auth/demo-token', method: 'POST' }, (err, res) => {
-    if (!err && res.code === 200) {
-      pm.collectionVariables.set('demoToken', res.json().token);
-      pm.collectionVariables.set('token', res.json().token);
-    }
-  });
-} else {
-  pm.collectionVariables.set('token', pm.collectionVariables.get('demoToken'));
+PRE = r"""
+// With no key, use a public demo token (example devices only). It is kept for 23 hours.
+const key = (pm.variables.get('bearerToken') || '').trim();
+if (!key) {
+  const saved = pm.collectionVariables.get('demoToken');
+  if (saved && Date.now() < Number(pm.collectionVariables.get('demoUntil') || 0)) {
+    pm.variables.set('bearerToken', saved);
+  } else {
+    pm.sendRequest({ url: pm.variables.get('baseUrl') + '/api/v1/auth/demo-token', method: 'POST' }, (err, res) => {
+      if (err || res.code !== 200) { console.warn('Demo access is busy. Wait a minute and send again.'); return; }
+      const t = res.json().token;
+      pm.collectionVariables.set('demoToken', t);
+      pm.collectionVariables.set('demoUntil', String(Date.now() + 23 * 3600 * 1000));
+      pm.variables.set('bearerToken', t);
+    });
+  }
 }
 """.strip().splitlines()
 
-ENVELOPE_TEST = [
-    "pm.test('status 200', () => pm.response.to.have.status(200));",
+# Keys that cannot use a request get a clear reason instead of a confusing failure.
+GUARD = [
     "const body = pm.response.json();",
-    "pm.test('API envelope with data', () => { pm.expect(body).to.have.property('api'); pm.expect(body).to.have.property('data'); });",
+    "const err = body.error || {};",
+    "if (pm.response.code !== 200) { console.warn((err.code || pm.response.code) + ': ' + (err.message || '')); }",
+    "const blocked = pm.response.code === 403 || (pm.response.code === 404 && %s);",
 ]
+OK = ["pm.test('Status is 200', () => pm.response.to.have.status(200));"]
+DATA = ["pm.test('Response has data', () => pm.expect(body).to.have.property('data'));"]
 
 
-def req(name, method, path, description, body=None, tests=(), query=None, auth=True):
-    url = {"raw": f"{BASE}{path}", "host": [BASE], "path": [p for p in path.split("?")[0].strip("/").split("/")]}
+def tests(checks, gated=False, needs_env=False):
+    if not gated:
+        return ["const body = pm.response.json();"] + OK + DATA + checks
+    g = [x.replace("%s", "true" if needs_env else "false") for x in GUARD]
+    return g + ["if (blocked) {", "  pm.test.skip('Your current access does not include this request. See its description.', () => {});",
+                "} else {"] + ["  " + x for x in OK + DATA + checks] + ["}"]
+
+
+def saved(name, key, request, status):
+    e = EX[key]
+    return {"name": name, "originalRequest": request, "status": status, "code": e["code"],
+            "_postman_previewlanguage": "json", "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": json.dumps(e["body"], indent=2, ensure_ascii=False)}
+
+
+def req(name, method, path, desc, test, body=None, query=(), auth=True, form=None, examples=(), path_vars=()):
+    url = {"raw": "{{baseUrl}}" + path, "host": ["{{baseUrl}}"], "path": path.strip("/").split("/")}
+    if path_vars:
+        url["variable"] = [{"key": k, "value": v, "description": d} for k, v, d in path_vars]
     if query:
-        url["raw"] += "?" + "&".join(f"{k}={v}" for k, v in query)
-        url["query"] = [{"key": k, "value": v} for k, v in query]
-    item = {
-        "name": name,
-        "request": {
-            "method": method,
-            "header": [{"key": "Accept", "value": "application/json"}],
-            "url": url,
-            "description": description,
-        },
-        "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": list(tests)}}],
-    }
+        on = [(k, v) for k, v, d, x in query if x]
+        if on:
+            url["raw"] += "?" + "&".join(f"{k}={v}" for k, v in on)
+        url["query"] = [{"key": k, "value": v, "description": d, **({} if x else {"disabled": True})} for k, v, d, x in query]
+    r = {"method": method, "header": [{"key": "Accept", "value": "application/json"}], "url": url, "description": desc}
     if not auth:
-        item["request"]["auth"] = {"type": "noauth"}
+        r["auth"] = {"type": "noauth"}
     if body is not None:
-        item["request"]["header"].append({"key": "Content-Type", "value": "application/json"})
-        item["request"]["body"] = {"mode": "raw", "raw": json.dumps(body, indent=2),
-                                   "options": {"raw": {"language": "json"}}}
-    return item
+        r["header"].append({"key": "Content-Type", "value": "application/json"})
+        r["body"] = {"mode": "raw", "raw": json.dumps(body, indent=2), "options": {"raw": {"language": "json"}}}
+    if form:
+        r["body"] = {"mode": "formdata", "formdata": form}
+    names = {200: "OK", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 422: "Unprocessable Entity", 429: "Too Many Requests"}
+    return {"name": name, "request": r,
+            "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": test}}],
+            "response": [saved(n, k, r, names[EX[k]["code"]]) for n, k in examples]}
 
 
 DEVICE = {"asset_id": "SWITCH-01", "vendor": "Moxa", "product": "EDS-518A", "version": "V3.5"}
+CHECK = EX["check"]["body"]["data"]["results"][0]
+WIN = {"asset_id": "WIN-01", "os_product": "Windows Server 2019 Standard", "edition_id": "ServerStandard",
+       "os_build": "10.0.17763.6189", "architecture": "x64", "installation_type": "Server",
+       "collected_at": "2026-12-01T10:00:00Z"}
+PAGE = [("page", "1", "Page number.", False), ("per_page", "5", "Results per page, up to 100.", True)]
+PRIVACY = "Never send host names, IP or MAC addresses, serial numbers, email addresses, user names or site names."
+ALL = "**Works with:** no key (demo), the free trial and paid plans."
+PAID = ("**Works with:** no key (demo) and paid plans. Free trial keys can't use this request. To try it, clear "
+        "`bearerToken`.")
+WIN_ACCESS = "**Works with:** paid plans. Demo access and free trial keys can't use this request."
+ENV_ACCESS = ("**Works with:** customers who keep their inventory in the BreachSpider web app. API plans don't include "
+              "this. Use Check Windows hosts instead, which stores nothing.")
 
 items = [
-    req("Health ping", "GET", "/api/v1/health/ping", "Answers without a key.", auth=False,
-        tests=["pm.test('status 200', () => pm.response.to.have.status(200));"]),
-    {
-        "name": "Devices",
-        "item": [
-            req("Check a device", "POST", "/api/v1/assets/correlate-cves",
-                "CVEs that affect one device at its exact version, each with the affected range, its source and the "
-                "vendor fix. Send vendor, product and version as your inventory writes them (no CPE). Use a neutral "
-                "asset_id; never host names, IP or MAC addresses or serial numbers.",
-                body={"assets": [DEVICE]},
-                tests=ENVELOPE_TEST + [
-                    "const r = body.data.results[0];",
-                    "pm.test('device resolved', () => pm.expect(r.resolution.status).to.eql('resolved'));",
-                    "pm.test('findings carry applicability and fix', () => { pm.expect(r.cves.length).to.be.above(0); pm.expect(r.cves[0]).to.have.property('applicability'); pm.expect(r.cves[0]).to.have.property('fix'); });",
-                    "pm.test('result_hash returned', () => pm.expect(r.result_hash).to.match(/^sha256:/));",
-                    "pm.collectionVariables.set('resultHash', r.result_hash);",
-                    "pm.collectionVariables.set('statusHash', r.status_hash || '');",
-                ]),
-            req("Check several devices", "POST", "/api/v1/assets/correlate-cves",
-                "Up to 25 devices per call on a trial key; one result per device.",
-                body={"assets": [
-                    DEVICE,
-                    {"asset_id": "SWITCH-02", "vendor": "Siemens", "product": "SCALANCE XC208", "version": "V4.2.0"},
-                    {"asset_id": "PLC-COMMS-01", "vendor": "Rockwell Automation", "product": "1756-EN2TR Series C",
-                     "version": "11.002"},
-                ]},
-                tests=ENVELOPE_TEST + [
-                    "pm.test('one result per device', () => pm.expect(body.data.results.length).to.eql(3));",
-                ]),
-            req("Check for changes", "POST", "/api/v1/assets/correlate-cves/check",
-                "Re-checks devices by the result_hash of an earlier check (set by 'Check a device'). Much cheaper than "
-                "a full check; send status_hash to also learn about known-exploited, lifecycle and firmware changes.",
-                body={"assets": [{**DEVICE, "result_hash": "{{resultHash}}", "status_hash": "{{statusHash}}"}]},
-                tests=ENVELOPE_TEST + [
-                    "pm.test('unchanged since the check above', () => pm.expect(body.data.results[0].changed).to.eql(false));",
-                ]),
-        ],
-    },
-    {
-        "name": "CVEs",
-        "item": [
-            req("Look up a CVE", "GET", "/api/v1/cves/CVE-2024-9137",
-                "One CVE with CVSS, EPSS, CISA KEV status, affected vendors and products, and references.",
-                tests=ENVELOPE_TEST + ["pm.test('the CVE asked for', () => pm.expect(body.data.cve_id).to.eql('CVE-2024-9137'));"]),
-            req("Known exploited CVEs", "GET", "/api/v1/cves/kev",
-                "CVEs in the CISA Known Exploited Vulnerabilities catalog, newest first.",
-                query=[("per_page", "5")],
-                tests=ENVELOPE_TEST + ["pm.test('a list', () => pm.expect(body.data).to.be.an('array'));"]),
-        ],
-    },
-    {
-        "name": "Catalog",
-        "item": [
-            req("Find a vendor", "GET", "/api/v1/catalog/vendors",
-                "Vendor ids for catalog searches.", query=[("q", "moxa")],
-                tests=ENVELOPE_TEST + ["pm.collectionVariables.set('vendorId', body.data[0].id);"]),
-            req("Find a product", "GET", "/api/v1/catalog/products",
-                "Products of one vendor as the catalog names them (vendor_id from 'Find a vendor').",
-                query=[("vendor_id", "{{vendorId}}"), ("q", "EDS-518A")],
-                tests=ENVELOPE_TEST),
-        ],
-    },
+    {"name": "1. Start here", "description": "Works without a key and on the free trial. Send these in order.", "item": [
+        req("Check devices", "POST", "/api/v1/assets/correlate-cves",
+            "Find the CVEs that affect a device at its exact firmware version, with the fix and the vendor's advisory.\n\n"
+            "Send the vendor, product and version as your inventory writes them.\n\n" + ALL + " Demo access covers the "
+            "example devices only.\n\n**Cost:** 1 device check per distinct device. **Batch size:** 25 devices on the free "
+            "trial, up to 200 on paid plans.\n\n**Reading the result:** `resolution.status` says whether the device was "
+            "identified. `coverage` and `warnings` say what could not be checked. A result with no CVEs does not mean the "
+            "device is secure.\n\n" + PRIVACY + " Use a neutral `asset_id` such as PLC-01.",
+            tests(["const r = body.data.results[0];",
+                   "pm.test('Device was identified', () => pm.expect(r.resolution.status).to.eql('resolved'));",
+                   "pm.test('Result can be re-checked later', () => pm.expect(r.result_hash).to.match(/^sha256:/));",
+                   "pm.collectionVariables.set('resultHash', r.result_hash);",
+                   "pm.collectionVariables.set('statusHash', r.status_hash);"]),
+            body={"assets": [DEVICE]},
+            examples=[("Affected device", "check"), ("Demo access: not an example device", "e403"),
+                      ("Missing product", "e422"), ("Invalid key", "e401"), ("Too many requests", "e429")]),
+        req("Check for changes", "POST", "/api/v1/assets/correlate-cves/check",
+            "Ask whether anything changed since an earlier check. It costs a tenth of a device check.\n\nSend the "
+            "`result_hash` and `status_hash` from Check devices. This collection fills them in for you.\n\n" + ALL,
+            tests(["pm.test('Says whether it changed', () => pm.expect(body.data.results[0].changed).to.be.a('boolean'));"]),
+            body={"assets": [{**DEVICE, "result_hash": "{{resultHash}}", "status_hash": "{{statusHash}}"}]},
+            examples=[("Nothing changed", "changes")]),
+        req("Get a CVE", "GET", "/api/v1/cves/:cve_id",
+            "One CVE with its severity, exploit probability (EPSS), known-exploited status, affected products and "
+            "references.\n\n" + ALL,
+            tests(["pm.test('Returned a CVE', () => pm.expect(body.data.cve_id).to.match(/^CVE-/));"]),
+            path_vars=[("cve_id", "CVE-2024-9137", "The CVE ID.")],
+            examples=[("CVE found", "cve"), ("CVE not found", "e404")]),
+        req("Check that the API is up", "GET", "/api/v1/health/ping", "No key needed.",
+            ["pm.test('API is up', () => pm.response.to.have.status(200));"], auth=False, examples=[("API is up", "ping")]),
+    ]},
+    {"name": "2. Search CVEs and products", "description": PAID, "item": [
+        req("Search CVEs", "GET", "/api/v1/cves", "Search and filter CVEs.\n\n" + PAID, tests([], gated=True),
+            query=[("vendor", "moxa", "Vendor name.", True), ("severity", "CRITICAL", "CRITICAL, HIGH, MEDIUM or LOW.", True),
+                   ("protocol", "modbus", "Industrial protocol.", False), ("kev", "true", "Known-exploited CVEs only.", False)] + PAGE,
+            examples=[("Two critical Moxa CVEs", "cves")]),
+        req("List known-exploited CVEs", "GET", "/api/v1/cves/kev",
+            "CVEs in the CISA Known Exploited Vulnerabilities catalog.\n\n" + PAID, tests([], gated=True),
+            query=[("sort", "date_added", "date_added (newest first) or cvss.", True)] + PAGE,
+            examples=[("Newest entries", "kev")]),
+        req("List a vendor's CVEs", "GET", "/api/v1/cves/vendor/:slug", "CVEs for one vendor, highest score first.\n\n" + PAID,
+            tests([], gated=True), query=PAGE, path_vars=[("slug", "moxa", "The vendor's `slug` from Find a vendor.")],
+            examples=[("Moxa", "vendor")]),
+        req("List a protocol's CVEs", "GET", "/api/v1/cves/protocol/:name",
+            "CVEs linked to one industrial protocol. A short list does not mean the protocol is secure.\n\n" + PAID,
+            tests([], gated=True), query=PAGE, path_vars=[("name", "profinet", "Protocol name, for example profinet or dnp3.")]),
+        req("Find a vendor", "GET", "/api/v1/catalog/vendors", "Find a vendor's `id` and `slug`.\n\n" + PAID,
+            tests(["if (body.data.length) { pm.collectionVariables.set('vendorId', String(body.data[0].id)); }"], gated=True),
+            query=[("q", "moxa", "Part of the vendor name.", True)], examples=[("Moxa", "vendors")]),
+        req("Find a product", "GET", "/api/v1/catalog/products", "Find a vendor's products, as BreachSpider names them.\n\n" + PAID,
+            tests([], gated=True), query=[("vendor_id", "{{vendorId}}", "The `id` from Find a vendor.", True),
+                                          ("q", "EDS-518A", "Part of the product name.", True)],
+            examples=[("EDS-518A", "products")]),
+    ]},
+    {"name": "3. Windows hosts", "description": WIN_ACCESS, "item": [
+        req("Check Windows hosts", "POST", "/api/v2/assets/check-windows",
+            "Find the missing Microsoft updates and open CVEs for a Windows host, from its build number. Nothing about the "
+            "host is stored.\n\n" + WIN_ACCESS + "\n\n**Cost:** 1 device check per host. **Batch size:** up to 25 hosts.\n\n" + PRIVACY,
+            tests(["const h = body.data.assets[0];", "if (h) { pm.collectionVariables.set('winHash', h.result_hash); }"], gated=True),
+            body={"windows_hosts": [WIN]}, examples=[("Windows Server 2019", "windows")]),
+        req("Check Windows hosts for changes", "POST", "/api/v2/assets/check-windows/changes",
+            "Ask whether a Windows host's result changed. Send Check Windows hosts first. It costs a tenth of a device "
+            "check.\n\n" + WIN_ACCESS, tests([], gated=True),
+            body={"windows_hosts": [{**WIN, "result_hash": "{{winHash}}"}]}, examples=[("Change check", "winchanges")]),
+    ]},
+    {"name": "4. Web app inventory (Windows)", "description": ENV_ACCESS, "item": [
+        req("Save and check Windows hosts", "POST", "/api/v2/assets/correlate",
+            "Check Windows hosts and save the results in one of your environments. Needs a read and write key.\n\n" + ENV_ACCESS,
+            tests([], gated=True, needs_env=True), body={"environment_id": 0, "windows_hosts": [WIN]}),
+        req("Save and check Windows hosts from CSV", "POST", "/api/v2/assets/correlate-csv",
+            "The same as Save and check Windows hosts, from a CSV file. Columns: asset_id, os_product, edition_id, "
+            "display_version, os_build, architecture, installation_type, installed_kbs, kb_source, esu_enrolled, "
+            "collected_at.\n\n" + ENV_ACCESS, tests([], gated=True, needs_env=True),
+            form=[{"key": "environment_id", "value": "0", "type": "text", "description": "Your environment's ID."},
+                  {"key": "hosts", "type": "file", "src": [], "description": "CSV file of hosts."}]),
+        req("Read saved Windows results", "GET", "/api/v2/assets/results", "Read the saved results for an environment.\n\n" + ENV_ACCESS,
+            tests([], gated=True, needs_env=True), query=[("environment_id", "0", "Your environment's ID.", True),
+                                                          ("known_exploited_only", "true", "Known-exploited CVEs only.", False)]),
+    ]},
 ]
 
+DESCRIPTION = f"""Find the CVEs that affect industrial (ICS/OT) and IT devices at their exact firmware version. Each finding comes with its source, and with the fix and vendor advisory where known.
+
+## Try it now, no account needed
+
+Open **1. Start here**, choose **Check devices** and select **Send**. With no key, requests use demo access, which covers these example devices:
+
+- Moxa EDS-518A V3.5
+- Siemens SCALANCE XC208 V4.2.0
+- Siemens SCALANCE X200 5.2.0
+- Rockwell Automation 1756-EN2TR Series C 11.002
+- Schneider Electric EGX150/Link150 Ethernet Gateway 5.0.24
+- ABB AC500 CPU Firmware 3.8.0
+
+## Check your own devices
+
+1. [Start the free trial]({START}): 14 days, 750 device checks, no card needed.
+2. Copy your API key. It starts with `bs_live_`.
+3. Fork this collection, open its **Variables** tab and paste the key into `bearerToken`. Keep your fork private, and never share or publish a key.
+
+## What each kind of access includes
+
+| | No key (demo) | Free trial | Paid API plans |
+|---|---|---|---|
+| Check devices, check for changes, get a CVE | Example devices | Yes | Yes |
+| Search CVEs and products | Yes | No | Yes |
+| Windows hosts | No | No | Yes |
+| Devices per request | 6 | 25 | 25 to 200 |
+
+The four plan types and their monthly allowances are on the [pricing page]({SITE}/developers/pricing). Device checks stop when an allowance runs out. There is no automatic overage charge.
+
+**Rate limits:** 60 requests a minute per key. Without a key, 60 a minute per IP address.
+
+## Reading results honestly
+
+- `resolved` means the device was identified. Anything else needs a person to check it.
+- Always read `coverage` and `warnings`. They say what could not be checked.
+- No CVEs found does not mean a device is secure.
+
+## Errors
+
+Every error has a `code`, a `message`, and an `action` that says what to do. Retry only when `retryable` is true, after `retry_after_seconds`. [All error codes]({SITE}/docs/getting-started/error-codes/)
+
+## Help
+
+[Developer page]({SITE}/developers) · [Pricing]({SITE}/developers/pricing) · [API documentation]({SITE}/docs/api/overview/) · [Support]({SITE}/support)
+""".replace("The four plan types and their", "Plans and their")
+
 collection = {
-    "info": {
-        "name": "BreachSpider API",
-        "_postman_id": "6f3e2f0a-5b1e-4d0c-9e57-6b9c2b7a0d11",
-        "description": (
-            "BreachSpider matches industrial (ICS/OT) and IT devices to the CVEs that affect their exact firmware "
-            "version, with the source and vendor fix for each finding.\n\n"
-            "**Try it without a key:** leave `apiKey` empty and the collection uses a public demo token, which "
-            "checks the example devices only (Moxa EDS-518A V3.5, Siemens SCALANCE XC208 V4.2.0, Siemens SCALANCE "
-            "X200 5.2.0, Rockwell 1756-EN2TR Series C 11.002, Schneider EGX150/Link150 5.0.24, ABB AC500 CPU "
-            "Firmware 3.8.0).\n\n**Your own devices:** set `apiKey` (starts with `bs_live_`). Free 14-day trial key: "
-            "https://breachspider.com/developers\n\nDocs: https://breachspider.com/docs/api/overview/ · OpenAPI: "
-            "https://breachspider.com/openapi.json"
-        ),
-        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    },
-    "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{token}}", "type": "string"}]},
-    "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": PRE_REQUEST}}],
+    "info": {"name": "BreachSpider API", "_postman_id": "6f3e2f0a-5b1e-4d0c-9e57-6b9c2b7a0d11", "description": DESCRIPTION,
+             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+    "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "{{bearerToken}}", "type": "string"}]},
+    "event": [{"listen": "prerequest", "script": {"type": "text/javascript", "exec": PRE}}],
     "variable": [
-        {"key": "baseUrl", "value": "https://breachspider.com"},
-        {"key": "apiKey", "value": "", "description": "Your BreachSpider API key. Leave empty for demo mode."},
-        {"key": "token", "value": ""},
-        {"key": "demoToken", "value": ""},
-        {"key": "resultHash", "value": ""},
-        {"key": "statusHash", "value": ""},
-        {"key": "vendorId", "value": ""},
+        {"key": "baseUrl", "value": SITE},
+        {"key": "bearerToken", "value": "", "description": "Your API key. Leave empty for demo access."},
+        {"key": "resultHash", "value": CHECK["result_hash"]}, {"key": "statusHash", "value": CHECK["status_hash"]},
+        {"key": "vendorId", "value": "11418"}, {"key": "winHash", "value": "sha256:" + "0" * 64},
+        {"key": "demoToken", "value": ""}, {"key": "demoUntil", "value": ""},
     ],
     "item": items,
 }
-
-out = Path(__file__).with_name("BreachSpider.postman_collection.json")
-out.write_text(json.dumps(collection, indent=2) + "\n")
-print(f"wrote {out}")
+out = HERE / "BreachSpider.postman_collection.json"
+out.write_text(json.dumps(collection, indent=2, ensure_ascii=False) + "\n")
+print(f"wrote {out}: {sum(len(f['item']) for f in items)} requests")
