@@ -5,7 +5,7 @@ devices to the CVEs that affect their exact firmware version, with the source an
 
 | Folder | Platform | Status |
 |---|---|---|
-| [postman/](postman/) | Postman collection (v2.1) | Tested with newman against the live API (demo mode) |
+| [postman/](postman/) | Postman: [open the public workspace](https://www.postman.com/breachspider-2399310/breachspider-api) | Every request tested against the live API |
 | [zapier/](zapier/) | Zapier Platform app | Tested with Zapier's test harness against the live API; schema valid |
 | [huggingface-space/](huggingface-space/) | Hugging Face Space (Gradio + MCP) | Functions tested against the live API; MCP schema checked |
 | [dify/](dify/) | Dify (custom tool or MCP) | Setup guide; not yet tested in Dify |
