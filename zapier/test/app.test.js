@@ -22,6 +22,10 @@ describe('BreachSpider Zapier app', () => {
     await expect(appTester(App.authentication.test, bundle({}))).resolves.toBeDefined();
   });
 
+  test('auth test uses an endpoint free trial keys can call', () => {
+    expect(new URL(App.authentication.test.url).pathname).toMatch(/^\/api\/v1\/cves\/CVE-\d{4}-\d{4,}$/);
+  });
+
   test('auth test fails with a wrong key', async () => {
     await expect(
       appTester(App.authentication.test, { authData: { api_key: 'bs_live_wrong' }, inputData: {} }),

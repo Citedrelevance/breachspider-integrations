@@ -41,8 +41,8 @@ module.exports = {
           'Your BreachSpider API key (starts with `bs_live_`). Get one, including a free 14-day trial key, at [breachspider.com/developers](https://breachspider.com/developers).',
       },
     ],
-    test: { url: `${BASE_URL}/api/v1/health`, method: 'GET' },
-    connectionLabel: 'BreachSpider',
+    // A CVE lookup works with every kind of key, free trial keys included.
+    test: { url: `${BASE_URL}/api/v1/cves/CVE-2024-9137`, method: 'GET' },
   },
 
   beforeRequest: [addBearer],

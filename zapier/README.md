@@ -6,7 +6,7 @@ A Zapier Platform app (CLI, `zapier-platform-core` 19.3.0):
   (`affected`, `needs_review`, `no_confirmed_cves`), the matched product, counts, confirmed CVE ids and each CVE with
   reason, severity, known-exploited flag, fix and vendor advisory, plus `result_hash`.
 - **Find CVE** (search): one CVE by id with CVSS, EPSS and known-exploited status.
-- Connection: BreachSpider API key (Bearer), tested against `GET /api/v1/health`.
+- Connection: BreachSpider API key (Bearer), tested with one CVE lookup, which every kind of key can call.
 
 `needs_review` is not a clean result, and `no_confirmed_cves` is not a statement that a device is secure.
 
@@ -19,12 +19,12 @@ npm test        # Zapier test harness against the production API with a public d
 
 ## Publish (Zapier account required)
 
+Needs Node 22 and a deploy key from the Zapier developer platform in `ZAPIER_DEPLOY_KEY` (never commit it).
+
 ```bash
-npx zapier-platform-cli@19.3.0 login
-npx zapier-platform-cli@19.3.0 register "BreachSpider"   # once; creates the integration in your Zapier account
-npx zapier-platform-cli@19.3.0 push                      # uploads this version (private)
+npx zapier-platform-cli@19.3.0 register "BreachSpider"   # once; creates the private app
+npx zapier-platform-cli@19.3.0 push                      # uploads this version
 ```
 
-Then test it in the Zapier editor, invite beta users, and submit for public listing from the Zapier developer platform
-(https://developer.zapier.com). Zapier's public-listing review checks branding, help text, sample data and a working
-test account; give the reviewers a trial API key from https://breachspider.com/developers.
+Public listing also needs a live Zap run for each action, real users with live Zaps and a test account for Zapier's
+reviewers. See [Zapier's publishing requirements](https://docs.zapier.com/platform/publish/integration-publishing-requirements).
