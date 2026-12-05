@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BreachSpider device check</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:620px;margin:0 auto;padding:24px 16px;color:#0f1f33;background:#fff}h1{font-size:26px;line-height:1.2;margin:0 0 8px}label{display:block;font-weight:600;margin:14px 0 4px}input{box-sizing:border-box;width:100%;font:inherit;padding:10px;border:1px solid #8a99ab;border-radius:8px;background:#fff;color:inherit}button{font:inherit;font-weight:600;margin-top:18px;padding:11px 20px;border:0;border-radius:8px;background:#0b5cad;color:#fff;cursor:pointer}a{color:#0b5cad}li{margin:6px 0}</style></head>
+<body><h1>Which CVEs affect this device?</h1>
+<p>Enter an industrial or IT device and its firmware version. The result opens on breachspider.com, with the source of each finding and the fix where known.</p>
+<form action="https://breachspider.com/check" method="get" target="_blank"><input type="hidden" name="from" value="huggingface">
+<label for="v">Vendor</label><input id="v" name="vendor" value="Moxa" required maxlength="100">
+<label for="p">Product</label><input id="p" name="product" value="EDS-518A" required maxlength="100">
+<label for="n">Firmware version</label><input id="n" name="version" value="V3.5" maxlength="100">
+<button>Open the check</button></form>
+<h2>Use it from your own tools</h2>
+<ul><li><a href="https://github.com/Citedrelevance/breachspider-mcp" target="_blank" rel="noopener">MCP server for AI agents</a></li><li><a href="https://pypi.org/project/langchain-breachspider/" target="_blank" rel="noopener">LangChain tools</a></li><li><a href="https://www.postman.com/breachspider-2399310/breachspider-api" target="_blank" rel="noopener">Postman collection</a></li><li><a href="https://breachspider.com/developers/start?from=huggingface" target="_blank" rel="noopener">Free 14-day API trial</a>, no card needed</li></ul>
+</body></html>
