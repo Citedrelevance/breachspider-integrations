@@ -138,8 +138,10 @@ items = [
             tests([], gated=True), query=PAGE, path_vars=[("slug", "moxa", "The vendor's `slug` from Find a vendor.")],
             examples=[("Moxa", "vendor")]),
         req("List a protocol's CVEs", "GET", "/api/v1/cves/protocol/:name",
-            "CVEs linked to one industrial protocol. A short list does not mean the protocol is secure.\n\n" + PAID,
-            tests([], gated=True), query=PAGE, path_vars=[("name", "profinet", "Protocol name, for example profinet or dnp3.")]),
+            "CVEs linked to one industrial protocol. `protocol.name` in the response says which protocol was used. A short or "
+            "empty list does not mean the protocol is secure.\n\n" + PAID,
+            tests(["pm.test('Found CVEs', () => pm.expect(body.total).to.be.above(0));"], gated=True), query=PAGE, path_vars=[("name", "modbus", "For example modbus, bacnet, opc-ua or ethernet-ip.")],
+            examples=[("Modbus", "protocol")]),
         req("Find a vendor", "GET", "/api/v1/catalog/vendors", "Find a vendor's `id` and `slug`.\n\n" + PAID,
             tests(["if (body.data.length) { pm.collectionVariables.set('vendorId', String(body.data[0].id)); }"], gated=True),
             query=[("q", "moxa", "Part of the vendor name.", True)], examples=[("Moxa", "vendors")]),

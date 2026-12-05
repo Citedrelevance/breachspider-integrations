@@ -1117,8 +1117,8 @@
               "variable": [
                 {
                   "key": "name",
-                  "value": "profinet",
-                  "description": "Protocol name, for example profinet or dnp3."
+                  "value": "modbus",
+                  "description": "For example modbus, bacnet, opc-ua or ethernet-ip."
                 }
               ],
               "query": [
@@ -1135,7 +1135,7 @@
                 }
               ]
             },
-            "description": "CVEs linked to one industrial protocol. A short list does not mean the protocol is secure.\n\n**Works with:** no key (demo) and paid plans. Free trial keys can't use this request. To try it, clear `bearerToken`."
+            "description": "CVEs linked to one industrial protocol. `protocol.name` in the response says which protocol was used. A short or empty list does not mean the protocol is secure.\n\n**Works with:** no key (demo) and paid plans. Free trial keys can't use this request. To try it, clear `bearerToken`."
           },
           "event": [
             {
@@ -1152,12 +1152,70 @@
                   "} else {",
                   "  pm.test('Status is 200', () => pm.response.to.have.status(200));",
                   "  pm.test('Response has data', () => pm.expect(body).to.have.property('data'));",
+                  "  pm.test('Found CVEs', () => pm.expect(body.total).to.be.above(0));",
                   "}"
                 ]
               }
             }
           ],
-          "response": []
+          "response": [
+            {
+              "name": "Modbus",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/cves/protocol/:name?per_page=5",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "cves",
+                    "protocol",
+                    ":name"
+                  ],
+                  "variable": [
+                    {
+                      "key": "name",
+                      "value": "modbus",
+                      "description": "For example modbus, bacnet, opc-ua or ethernet-ip."
+                    }
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "Page number.",
+                      "disabled": true
+                    },
+                    {
+                      "key": "per_page",
+                      "value": "5",
+                      "description": "Results per page, up to 100."
+                    }
+                  ]
+                },
+                "description": "CVEs linked to one industrial protocol. `protocol.name` in the response says which protocol was used. A short or empty list does not mean the protocol is secure.\n\n**Works with:** no key (demo) and paid plans. Free trial keys can't use this request. To try it, clear `bearerToken`."
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"protocol\": {\n    \"id\": 32,\n    \"name\": \"Modbus\"\n  },\n  \"data\": [\n    {\n      \"cve_id\": \"CVE-2026-71256\",\n      \"title\": \"nanoMODBUS through v1.23.0 contains an out-of-bounds stack read leading to a wild-pointer write in nmbs_read_device_iden\",\n      \"description\": \"nanoMODBUS through v1.23.0 contains an out-of-bounds stack read leading to a wild-pointer write in nmbs_read_device_identification_basic / recv_read_device_identification_res in nanomodbus.c. A fixed 3-element stack array order[3] = {0,1,2} maps object IDs to buffer indices. The server-supplied object_id field (0-255, read directly from the wire) is used without any bounds check as buf_index = order[object_id].\",\n      \"cvss_score\": 9.8,\n      \"cvss_vector\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\",\n      \"cvss_version\": \"3.1\",\n      \"severity\": \"CRITICAL\",\n      \"kev_flagged\": false,\n      \"patch_status\": \"unknown\",\n      \"epss_score\": null,\n      \"epss_percentile\": null,\n      \"has_public_exploit\": false,\n      \"poc_available\": false,\n      \"bcs_score\": null,\n      \"published_at\": \"2026-08-05T12:18:57+00:00\",\n      \"vendors\": [],\n      \"products\": [],\n      \"device_type\": null,\n      \"ics_relevance_score\": null,\n      \"primary_vendor\": null,\n      \"primary_product\": null,\n      \"vendor_count\": null,\n      \"protocols\": [\n        \"Modbus\"\n      ],\n      \"sage\": {\n        \"model\": \"rule_based\",\n        \"confidence\": \"low\",\n        \"mitigation\": \"Apply vendor patches immediately. Isolate affected systems from OT networks. Monitor for exploitation indicators.\",\n        \"rule_based\": true,\n        \"enriched_at\": \"2026-08-06T04:01:06.880684+00:00\",\n        \"causal_boundary\": \"Out-of-bounds read\",\n        \"device_exposure\": \"See affected products for device impact.\",\n        \"executive_summary\": \"A critical severity vulnerability (CVE-2026-71256) affects the target system. nanoMODBUS through v1.23.0 contains an out-of-bounds stack read leading to a wild-pointer write in nmbs_read_device_identification_basic() / recv_read_device_identification_res() in nanomodbus.c. A fixed 3-element stack array order[3] = {0,1,2} maps ...\",\n        \"patch_diff_summary\": \"Patch details not available.\"\n      },\n      \"url\": \"https://breachspider.com/ics-cve/CVE-2026-71256\",\n      \"bsid\": null\n    },\n    {\n      \"cve_id\": \"CVE-2026-71254\",\n      \"title\": \"nanoMODBUS through v1.23.0 contains an out-of-bounds write in the Modbus server-side handle_read_file_record function (F\",\n      \"description\": \"nanoMODBUS through v1.23.0 contains an out-of-bounds write in the Modbus server-side handle_read_file_record function (FC 0x14, Read File Record) in nanomodbus.c. The function validates that the total request size does not exceed 245 bytes and that each sub-request's record_length is at most 124, but it never validates the CUMULATIVE response size across all sub-requests before processing them.\",\n      \"cvss_score\": 9.8,\n      \"cvss_vector\": \"CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H\",\n      \"cvss_version\": \"3.1\",\n      \"severity\": \"CRITICAL\",\n      \"kev_flagged\": false,\n      \"patch_status\": \"unknown\",\n      \"epss_score\": null,\n      \"epss_percentile\": null,\n      \"has_public_exploit\": false,\n      \"poc_available\": false,\n      \"bcs_score\": null,\n      \"published_at\": \"2026-08-05T12:18:57+00:00\",\n      \"vendors\": [],\n      \"products\": [],\n      \"device_type\": null,\n      \"ics_relevance_score\": null,\n      \"primary_vendor\": null,\n      \"primary_product\": null,\n      \"vendor_count\": null,\n      \"protocols\": [\n        \"Modbus\"\n      ],\n      \"sage\": {\n        \"model\": \"rule_based\",\n        \"confidence\": \"low\",\n        \"mitigation\": \"Apply vendor patches immediately. Isolate affected systems from OT networks. Monitor for exploitation indicators.\",\n        \"rule_based\": true,\n        \"enriched_at\": \"2026-08-06T04:01:06.886825+00:00\",\n        \"causal_boundary\": \"Out-of-bounds write\",\n        \"device_exposure\": \"See affected products for device impact.\",\n        \"executive_summary\": \"A critical severity vulnerability (CVE-2026-71254) affects the target system. nanoMODBUS through v1.23.0 contains an out-of-bounds write in the Modbus server-side handle_read_file_record() function (FC 0x14, Read File Record) in nanomodbus.c. The function validates that the total request size does not exceed 245 bytes and that...\",\n        \"patch_diff_summary\": \"Patch details not available.\"\n      },\n      \"url\": \"https://breachspider.com/ics-cve/CVE-2026-71254\",\n      \"bsid\": null\n    }\n  ],\n  \"total\": 14,\n  \"page\": 1,\n  \"per_page\": 2,\n  \"pages\": 7\n}"
+            }
+          ]
         },
         {
           "name": "Find a vendor",

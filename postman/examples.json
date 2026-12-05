@@ -1861,5 +1861,100 @@
     }
    }
   }
+ },
+ "protocol": {
+  "code": 200,
+  "body": {
+   "protocol": {
+    "id": 32,
+    "name": "Modbus"
+   },
+   "data": [
+    {
+     "cve_id": "CVE-2026-71256",
+     "title": "nanoMODBUS through v1.23.0 contains an out-of-bounds stack read leading to a wild-pointer write in nmbs_read_device_iden",
+     "description": "nanoMODBUS through v1.23.0 contains an out-of-bounds stack read leading to a wild-pointer write in nmbs_read_device_identification_basic / recv_read_device_identification_res in nanomodbus.c. A fixed 3-element stack array order[3] = {0,1,2} maps object IDs to buffer indices. The server-supplied object_id field (0-255, read directly from the wire) is used without any bounds check as buf_index = order[object_id].",
+     "cvss_score": 9.8,
+     "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+     "cvss_version": "3.1",
+     "severity": "CRITICAL",
+     "kev_flagged": false,
+     "patch_status": "unknown",
+     "epss_score": null,
+     "epss_percentile": null,
+     "has_public_exploit": false,
+     "poc_available": false,
+     "bcs_score": null,
+     "published_at": "2026-08-05T12:18:57+00:00",
+     "vendors": [],
+     "products": [],
+     "device_type": null,
+     "ics_relevance_score": null,
+     "primary_vendor": null,
+     "primary_product": null,
+     "vendor_count": null,
+     "protocols": [
+      "Modbus"
+     ],
+     "sage": {
+      "model": "rule_based",
+      "confidence": "low",
+      "mitigation": "Apply vendor patches immediately. Isolate affected systems from OT networks. Monitor for exploitation indicators.",
+      "rule_based": true,
+      "enriched_at": "2026-08-06T04:01:06.880684+00:00",
+      "causal_boundary": "Out-of-bounds read",
+      "device_exposure": "See affected products for device impact.",
+      "executive_summary": "A critical severity vulnerability (CVE-2026-71256) affects the target system. nanoMODBUS through v1.23.0 contains an out-of-bounds stack read leading to a wild-pointer write in nmbs_read_device_identification_basic() / recv_read_device_identification_res() in nanomodbus.c. A fixed 3-element stack array order[3] = {0,1,2} maps ...",
+      "patch_diff_summary": "Patch details not available."
+     },
+     "url": "https://breachspider.com/ics-cve/CVE-2026-71256",
+     "bsid": null
+    },
+    {
+     "cve_id": "CVE-2026-71254",
+     "title": "nanoMODBUS through v1.23.0 contains an out-of-bounds write in the Modbus server-side handle_read_file_record function (F",
+     "description": "nanoMODBUS through v1.23.0 contains an out-of-bounds write in the Modbus server-side handle_read_file_record function (FC 0x14, Read File Record) in nanomodbus.c. The function validates that the total request size does not exceed 245 bytes and that each sub-request's record_length is at most 124, but it never validates the CUMULATIVE response size across all sub-requests before processing them.",
+     "cvss_score": 9.8,
+     "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+     "cvss_version": "3.1",
+     "severity": "CRITICAL",
+     "kev_flagged": false,
+     "patch_status": "unknown",
+     "epss_score": null,
+     "epss_percentile": null,
+     "has_public_exploit": false,
+     "poc_available": false,
+     "bcs_score": null,
+     "published_at": "2026-08-05T12:18:57+00:00",
+     "vendors": [],
+     "products": [],
+     "device_type": null,
+     "ics_relevance_score": null,
+     "primary_vendor": null,
+     "primary_product": null,
+     "vendor_count": null,
+     "protocols": [
+      "Modbus"
+     ],
+     "sage": {
+      "model": "rule_based",
+      "confidence": "low",
+      "mitigation": "Apply vendor patches immediately. Isolate affected systems from OT networks. Monitor for exploitation indicators.",
+      "rule_based": true,
+      "enriched_at": "2026-08-06T04:01:06.886825+00:00",
+      "causal_boundary": "Out-of-bounds write",
+      "device_exposure": "See affected products for device impact.",
+      "executive_summary": "A critical severity vulnerability (CVE-2026-71254) affects the target system. nanoMODBUS through v1.23.0 contains an out-of-bounds write in the Modbus server-side handle_read_file_record() function (FC 0x14, Read File Record) in nanomodbus.c. The function validates that the total request size does not exceed 245 bytes and that...",
+      "patch_diff_summary": "Patch details not available."
+     },
+     "url": "https://breachspider.com/ics-cve/CVE-2026-71254",
+     "bsid": null
+    }
+   ],
+   "total": 14,
+   "page": 1,
+   "per_page": 2,
+   "pages": 7
+  }
  }
 }

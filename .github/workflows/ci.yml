@@ -3,6 +3,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 13 * * 1'
 jobs:
   postman:
     runs-on: ubuntu-latest
@@ -11,7 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - run: npx --yes newman@6.2.1 run postman/BreachSpider.postman_collection.json
+      - name: Postman collection matches the public API specification
+        run: curl -sf https://breachspider.com/openapi.json | python3 postman/check_sync.py
+      - run: npx --yes newman@6.2.1 run postman/BreachSpider.postman_collection.json --delay-request 700
   zapier:
     runs-on: ubuntu-latest
     defaults:
