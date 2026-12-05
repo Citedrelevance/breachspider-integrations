@@ -7,6 +7,7 @@ devices to the CVEs that affect their exact firmware version, with the source an
 |---|---|---|
 | [postman/](postman/) | Postman: [open the public workspace](https://www.postman.com/breachspider-2399310/breachspider-api) | Every request tested against the live API |
 | [zapier/](zapier/) | Zapier Platform app | Tested with Zapier's test harness against the live API; schema valid |
+| [power-automate/](power-automate/) | Microsoft Power Automate, Logic Apps and Copilot Studio | Connector files ready; responses checked against the live API; not yet tested in Power Automate |
 | [huggingface-space/](huggingface-space/) | Hugging Face Space (Gradio + MCP) | Functions tested against the live API; MCP schema checked |
 | [dify/](dify/) | Dify (custom tool or MCP) | Setup guide; not yet tested in Dify |
 | [make/](make/) | Make (HTTP module) | Setup guide; not yet tested in Make |

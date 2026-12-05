@@ -1,0 +1,505 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "BreachSpider",
+    "description": "BreachSpider finds the CVEs that affect an industrial or IT device at its exact firmware version, with the affected range, its source and the vendor fix.",
+    "version": "1.0",
+    "contact": {
+      "name": "BreachSpider Support",
+      "url": "https://breachspider.com/support",
+      "email": "support@breachspider.com"
+    }
+  },
+  "host": "breachspider.com",
+  "basePath": "/",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/api/v1/assets/correlate-cves": {
+      "post": {
+        "summary": "Check devices for vulnerabilities",
+        "description": "Finds the CVEs that affect each device at its exact firmware version, with the source and the vendor fix.",
+        "operationId": "CheckDevices",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "required": [
+                "assets"
+              ],
+              "properties": {
+                "assets": {
+                  "type": "array",
+                  "x-ms-summary": "Devices",
+                  "description": "The devices to check, up to 25 in one request with a trial key.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "asset_id",
+                      "vendor",
+                      "product",
+                      "version"
+                    ],
+                    "properties": {
+                      "asset_id": {
+                        "type": "string",
+                        "x-ms-summary": "Device label",
+                        "description": "A neutral label such as PLC-01. Never send a host name, an IP or MAC address or a serial number.",
+                        "default": "DEVICE-1",
+                        "x-ms-visibility": "important"
+                      },
+                      "vendor": {
+                        "type": "string",
+                        "x-ms-summary": "Vendor",
+                        "description": "The vendor of the device, for example Moxa.",
+                        "x-ms-visibility": "important"
+                      },
+                      "product": {
+                        "type": "string",
+                        "x-ms-summary": "Product",
+                        "description": "The model or product as your inventory writes it.",
+                        "x-ms-visibility": "important"
+                      },
+                      "version": {
+                        "type": "string",
+                        "x-ms-summary": "Version",
+                        "description": "The firmware or software version, for example V3.5.",
+                        "x-ms-visibility": "important"
+                      }
+                    }
+                  }
+                },
+                "options": {
+                  "type": "object",
+                  "x-ms-summary": "Options",
+                  "description": "Filters for the result.",
+                  "x-ms-visibility": "advanced",
+                  "properties": {
+                    "confirmed_only": {
+                      "type": "boolean",
+                      "x-ms-summary": "Confirmed CVEs only",
+                      "description": "Return only CVEs confirmed for this exact version.",
+                      "default": false,
+                      "x-ms-visibility": "advanced"
+                    },
+                    "known_exploited_only": {
+                      "type": "boolean",
+                      "x-ms-summary": "Known exploited CVEs only",
+                      "description": "Return only CVEs in the CISA known exploited catalog.",
+                      "default": false,
+                      "x-ms-visibility": "advanced"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result for each device.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "x-ms-summary": "Results",
+                      "description": "One result for each device.",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "asset_id": {
+                            "type": "string",
+                            "x-ms-summary": "Device label",
+                            "description": "The label you sent for the device."
+                          },
+                          "assessment": {
+                            "type": "string",
+                            "x-ms-summary": "Assessment",
+                            "description": "A plain statement of the result. A result with no CVEs does not mean the device is secure."
+                          },
+                          "needs_review": {
+                            "type": "boolean",
+                            "x-ms-summary": "Needs review",
+                            "description": "True when the device could not be checked completely."
+                          },
+                          "resolution": {
+                            "type": "object",
+                            "x-ms-summary": "Match",
+                            "description": "How the device was matched to the catalog.",
+                            "properties": {
+                              "status": {
+                                "type": "string",
+                                "x-ms-summary": "Match status",
+                                "description": "Only resolved means the device was identified."
+                              },
+                              "vendor": {
+                                "type": "object",
+                                "x-ms-summary": "Vendor",
+                                "description": "The matched vendor.",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "x-ms-summary": "Vendor name",
+                                    "description": "The matched name."
+                                  }
+                                }
+                              },
+                              "product": {
+                                "type": "object",
+                                "x-ms-summary": "Product",
+                                "description": "The matched product.",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "x-ms-summary": "Product name",
+                                    "description": "The matched name."
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "applicability_counts": {
+                            "type": "object",
+                            "x-ms-summary": "CVE counts",
+                            "description": "How many CVEs apply.",
+                            "properties": {
+                              "confirmed_affected": {
+                                "type": "integer",
+                                "x-ms-summary": "Confirmed CVEs",
+                                "description": "CVEs confirmed for this exact version.",
+                                "format": "int32"
+                              },
+                              "possibly_affected": {
+                                "type": "integer",
+                                "x-ms-summary": "Possible CVEs",
+                                "description": "CVEs that may apply to this device.",
+                                "format": "int32"
+                              },
+                              "likely_not_affected": {
+                                "type": "integer",
+                                "x-ms-summary": "Unlikely CVEs",
+                                "description": "CVEs that likely do not affect this version.",
+                                "format": "int32"
+                              }
+                            }
+                          },
+                          "cves": {
+                            "type": "array",
+                            "x-ms-summary": "CVEs",
+                            "description": "The CVEs found, most urgent first.",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "cve_id": {
+                                  "type": "string",
+                                  "x-ms-summary": "CVE ID",
+                                  "description": "The CVE identifier."
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "x-ms-summary": "Title",
+                                  "description": "A short title for the CVE."
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "x-ms-summary": "Description",
+                                  "description": "What the vulnerability is."
+                                },
+                                "scoring": {
+                                  "type": "object",
+                                  "x-ms-summary": "Scoring",
+                                  "description": "The CVE scores.",
+                                  "properties": {
+                                    "cvss": {
+                                      "type": "object",
+                                      "x-ms-summary": "CVSS",
+                                      "description": "The CVSS score.",
+                                      "properties": {
+                                        "score": {
+                                          "type": "number",
+                                          "x-ms-summary": "CVSS score",
+                                          "description": "The CVSS base score from 0 to 10."
+                                        },
+                                        "severity": {
+                                          "type": "string",
+                                          "x-ms-summary": "Severity",
+                                          "description": "The CVSS severity."
+                                        },
+                                        "vector": {
+                                          "type": "string",
+                                          "x-ms-summary": "CVSS vector",
+                                          "description": "The CVSS vector string."
+                                        }
+                                      }
+                                    },
+                                    "epss": {
+                                      "type": "object",
+                                      "x-ms-summary": "EPSS",
+                                      "description": "The EPSS score.",
+                                      "properties": {
+                                        "score": {
+                                          "type": "number",
+                                          "x-ms-summary": "EPSS score",
+                                          "description": "The estimated chance of exploitation in the next 30 days."
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "exploitation": {
+                                  "type": "object",
+                                  "x-ms-summary": "Exploitation",
+                                  "description": "Known exploitation.",
+                                  "properties": {
+                                    "kev_flagged": {
+                                      "type": "boolean",
+                                      "x-ms-summary": "Known exploited",
+                                      "description": "True when the CVE is in the CISA known exploited catalog."
+                                    }
+                                  }
+                                },
+                                "references": {
+                                  "type": "object",
+                                  "x-ms-summary": "References",
+                                  "description": "Links about the CVE.",
+                                  "properties": {
+                                    "breachspider_url": {
+                                      "type": "string",
+                                      "x-ms-summary": "BreachSpider page",
+                                      "description": "The BreachSpider page for the CVE."
+                                    },
+                                    "vendor_advisories": {
+                                      "type": "array",
+                                      "x-ms-summary": "Vendor advisories",
+                                      "description": "The advisories published by the vendor.",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "url": {
+                                            "type": "string",
+                                            "x-ms-summary": "Advisory URL",
+                                            "description": "The address of the vendor advisory."
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                "applicability": {
+                                  "type": "string",
+                                  "x-ms-summary": "Applicability",
+                                  "description": "Whether the CVE is confirmed, possible or unlikely for this exact version."
+                                },
+                                "applicability_reason": {
+                                  "type": "string",
+                                  "x-ms-summary": "Applicability reason",
+                                  "description": "Why the CVE has this applicability."
+                                },
+                                "fix": {
+                                  "type": "object",
+                                  "x-ms-summary": "Fix",
+                                  "description": "The fix for this device.",
+                                  "properties": {
+                                    "action": {
+                                      "type": "string",
+                                      "x-ms-summary": "Fix action",
+                                      "description": "What to do to fix the CVE."
+                                    },
+                                    "document": {
+                                      "type": "string",
+                                      "x-ms-summary": "Fix source",
+                                      "description": "The document that names the fix."
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cves/{cve_id}": {
+      "get": {
+        "summary": "Find a CVE",
+        "description": "Finds one CVE by its identifier, with its scores, known exploitation and vendor advisories.",
+        "operationId": "FindCve",
+        "x-ms-visibility": "important",
+        "parameters": [
+          {
+            "name": "cve_id",
+            "in": "path",
+            "required": true,
+            "type": "string",
+            "x-ms-summary": "CVE ID",
+            "description": "The CVE identifier, for example CVE-2024-9137.",
+            "x-ms-visibility": "important",
+            "x-ms-url-encoding": "single"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CVE.",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "properties": {
+                    "cve_id": {
+                      "type": "string",
+                      "x-ms-summary": "CVE ID",
+                      "description": "The CVE identifier."
+                    },
+                    "title": {
+                      "type": "string",
+                      "x-ms-summary": "Title",
+                      "description": "A short title for the CVE."
+                    },
+                    "description": {
+                      "type": "string",
+                      "x-ms-summary": "Description",
+                      "description": "What the vulnerability is."
+                    },
+                    "scoring": {
+                      "type": "object",
+                      "x-ms-summary": "Scoring",
+                      "description": "The CVE scores.",
+                      "properties": {
+                        "cvss": {
+                          "type": "object",
+                          "x-ms-summary": "CVSS",
+                          "description": "The CVSS score.",
+                          "properties": {
+                            "score": {
+                              "type": "number",
+                              "x-ms-summary": "CVSS score",
+                              "description": "The CVSS base score from 0 to 10."
+                            },
+                            "severity": {
+                              "type": "string",
+                              "x-ms-summary": "Severity",
+                              "description": "The CVSS severity."
+                            },
+                            "vector": {
+                              "type": "string",
+                              "x-ms-summary": "CVSS vector",
+                              "description": "The CVSS vector string."
+                            }
+                          }
+                        },
+                        "epss": {
+                          "type": "object",
+                          "x-ms-summary": "EPSS",
+                          "description": "The EPSS score.",
+                          "properties": {
+                            "score": {
+                              "type": "number",
+                              "x-ms-summary": "EPSS score",
+                              "description": "The estimated chance of exploitation in the next 30 days."
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "exploitation": {
+                      "type": "object",
+                      "x-ms-summary": "Exploitation",
+                      "description": "Known exploitation.",
+                      "properties": {
+                        "kev_flagged": {
+                          "type": "boolean",
+                          "x-ms-summary": "Known exploited",
+                          "description": "True when the CVE is in the CISA known exploited catalog."
+                        }
+                      }
+                    },
+                    "references": {
+                      "type": "object",
+                      "x-ms-summary": "References",
+                      "description": "Links about the CVE.",
+                      "properties": {
+                        "breachspider_url": {
+                          "type": "string",
+                          "x-ms-summary": "BreachSpider page",
+                          "description": "The BreachSpider page for the CVE."
+                        },
+                        "vendor_advisories": {
+                          "type": "array",
+                          "x-ms-summary": "Vendor advisories",
+                          "description": "The advisories published by the vendor.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "url": {
+                                "type": "string",
+                                "x-ms-summary": "Advisory URL",
+                                "description": "The address of the vendor advisory."
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {},
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {
+    "api_key": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "api_key"
+    }
+  },
+  "security": [
+    {
+      "api_key": []
+    }
+  ],
+  "tags": [],
+  "x-ms-connector-metadata": [
+    {
+      "propertyName": "Website",
+      "propertyValue": "https://breachspider.com"
+    },
+    {
+      "propertyName": "Privacy policy",
+      "propertyValue": "https://breachspider.com/privacy"
+    },
+    {
+      "propertyName": "Categories",
+      "propertyValue": "Security;IT Operations"
+    }
+  ]
+}
