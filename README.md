@@ -1,5 +1,7 @@
 # BreachSpider integrations
 
+<p align="center"><img src="https://raw.githubusercontent.com/Citedrelevance/breachspider-integrations/main/assets/breachspider-logo-800w.jpg" alt="BreachSpider logo" width="400" height="225"></p>
+
 Ready-to-use integrations for [BreachSpider](https://breachspider.com), which matches industrial (ICS/OT) and IT
 devices to the CVEs that affect their exact firmware version, with the source and the vendor fix for each finding.
 
