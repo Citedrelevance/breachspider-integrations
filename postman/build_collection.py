@@ -90,6 +90,13 @@ ALL = "**Works with:** no key (demo), the free trial and paid plans."
 PAID = ("**Works with:** no key (demo) and paid plans. Free trial keys can't use this request. To try it, clear "
         "`bearerToken`.")
 WIN_ACCESS = "**Works with:** paid plans. Demo access and free trial keys can't use this request."
+SBOM_ACCESS = ("**Works with:** the free trial and paid plans. Demo access can't use this request: set `bearerToken` to "
+               "your key.")
+SBOM_CDX = {"bomFormat": "CycloneDX", "specVersion": "1.5", "components": [
+    {"type": "firmware", "name": "EDS-518A", "version": "V3.5", "supplier": {"name": "Moxa"}},
+    {"type": "library", "name": "openssl", "version": "1.1.1k", "cpe": "cpe:2.3:a:openssl:openssl:1.1.1k:*:*:*:*:*:*:*"}]}
+SBOM_SPDX = {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "name": "plc-image", "packages": [
+    {"SPDXID": "SPDXRef-fw", "name": "EDS-518A", "versionInfo": "V3.5", "supplier": "Organization: Moxa"}]}
 ENV_ACCESS = ("**Works with:** customers who keep their inventory in the BreachSpider web app. API plans don't include "
               "this. Use Check Windows hosts instead, which stores nothing.")
 
@@ -174,6 +181,29 @@ items = [
         req("Read saved Windows results", "GET", "/api/v2/assets/results", "Read the saved results for an environment.\n\n" + ENV_ACCESS,
             tests([], gated=True, needs_env=True), query=[("environment_id", "0", "Your environment's ID.", True),
                                                           ("known_exploited_only", "true", "Known-exploited CVEs only.", False)]),
+    ]},
+    {"name": "5. SBOMs", "description": SBOM_ACCESS, "item": [
+        req("Check an SBOM", "POST", "/api/v1/assets/correlate-sbom",
+            "Check the components of a software bill of materials: CycloneDX (JSON 1.2 to 1.6) or SPDX (JSON 2.2 / 2.3, "
+            "JSON-LD 3.0), sent as `sbom`.\n\nEach unique component (vendor, product, version) is checked like a device. "
+            "Each result lists the SBOM components it covers in `sbom_components`, and `data.sbom` summarizes the document "
+            "and lists skipped components with the reason. Nothing is stored.\n\n" + SBOM_ACCESS + "\n\n**Cost:** 1 device "
+            "check per unique component. **Size:** up to your plan's devices per request (200 at most); for larger SBOMs "
+            "use Read an SBOM, then Check devices in groups.\n\nPeople, email addresses and network identifiers in the "
+            "SBOM are never used or echoed.",
+            tests(["pm.test('Components were checked', () => pm.expect(body.data.results).to.be.an('array').that.is.not.empty);",
+                   "pm.test('Each result lists its SBOM components', () => pm.expect(body.data.results[0].sbom_components).to.be.an('array'));",
+                   "pm.test('SBOM summary returned', () => pm.expect(body.data.sbom.components_mapped).to.be.a('number'));"],
+                  gated=True),
+            body={"sbom": SBOM_CDX}),
+        req("Read an SBOM", "POST", "/api/v1/assets/sbom-to-assets",
+            "Read a CycloneDX or SPDX JSON SBOM into device records without checking them: `assets` to send to Check "
+            "devices, and `components` mapping each `asset_id` back to the SBOM entries.\n\n" + SBOM_ACCESS +
+            "\n\n**Cost:** free; no device checks. Nothing is stored.",
+            tests(["pm.test('Device records returned', () => pm.expect(body.data.assets).to.be.an('array').that.is.not.empty);",
+                   "pm.test('Components map back to the SBOM', () => pm.expect(body.data.components).to.be.an('array'));"],
+                  gated=True),
+            body={"sbom": SBOM_SPDX}),
     ]},
 ]
 
