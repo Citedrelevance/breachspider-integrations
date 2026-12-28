@@ -1834,6 +1834,135 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "5. SBOMs",
+      "description": "**Works with:** the free trial and paid plans. Demo access can't use this request: set `bearerToken` to your key.",
+      "item": [
+        {
+          "name": "Check an SBOM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets/correlate-sbom",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assets",
+                "correlate-sbom"
+              ]
+            },
+            "description": "Check the components of a software bill of materials: CycloneDX (JSON 1.2 to 1.6) or SPDX (JSON 2.2 / 2.3, JSON-LD 3.0), sent as `sbom`.\n\nEach unique component (vendor, product, version) is checked like a device. Each result lists the SBOM components it covers in `sbom_components`, and `data.sbom` summarizes the document and lists skipped components with the reason. Nothing is stored.\n\n**Works with:** the free trial and paid plans. Demo access can't use this request: set `bearerToken` to your key.\n\n**Cost:** 1 device check per unique component. **Size:** up to your plan's devices per request (200 at most); for larger SBOMs use Read an SBOM, then Check devices in groups.\n\nPeople, email addresses and network identifiers in the SBOM are never used or echoed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sbom\": {\n    \"bomFormat\": \"CycloneDX\",\n    \"specVersion\": \"1.5\",\n    \"components\": [\n      {\n        \"type\": \"firmware\",\n        \"name\": \"EDS-518A\",\n        \"version\": \"V3.5\",\n        \"supplier\": {\n          \"name\": \"Moxa\"\n        }\n      },\n      {\n        \"type\": \"library\",\n        \"name\": \"openssl\",\n        \"version\": \"1.1.1k\",\n        \"cpe\": \"cpe:2.3:a:openssl:openssl:1.1.1k:*:*:*:*:*:*:*\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const err = body.error || {};",
+                  "if (pm.response.code !== 200) { console.warn((err.code || pm.response.code) + ': ' + (err.message || '')); }",
+                  "const blocked = pm.response.code === 403 || (pm.response.code === 404 && false);",
+                  "if (blocked) {",
+                  "  pm.test.skip('Your current access does not include this request. See its description.', () => {});",
+                  "} else {",
+                  "  pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('Response has data', () => pm.expect(body).to.have.property('data'));",
+                  "  pm.test('Components were checked', () => pm.expect(body.data.results).to.be.an('array').that.is.not.empty);",
+                  "  pm.test('Each result lists its SBOM components', () => pm.expect(body.data.results[0].sbom_components).to.be.an('array'));",
+                  "  pm.test('SBOM summary returned', () => pm.expect(body.data.sbom.components_mapped).to.be.a('number'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read an SBOM",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/assets/sbom-to-assets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assets",
+                "sbom-to-assets"
+              ]
+            },
+            "description": "Read a CycloneDX or SPDX JSON SBOM into device records without checking them: `assets` to send to Check devices, and `components` mapping each `asset_id` back to the SBOM entries.\n\n**Works with:** the free trial and paid plans. Demo access can't use this request: set `bearerToken` to your key.\n\n**Cost:** free; no device checks. Nothing is stored.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sbom\": {\n    \"spdxVersion\": \"SPDX-2.3\",\n    \"SPDXID\": \"SPDXRef-DOCUMENT\",\n    \"name\": \"plc-image\",\n    \"packages\": [\n      {\n        \"SPDXID\": \"SPDXRef-fw\",\n        \"name\": \"EDS-518A\",\n        \"versionInfo\": \"V3.5\",\n        \"supplier\": \"Organization: Moxa\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const err = body.error || {};",
+                  "if (pm.response.code !== 200) { console.warn((err.code || pm.response.code) + ': ' + (err.message || '')); }",
+                  "const blocked = pm.response.code === 403 || (pm.response.code === 404 && false);",
+                  "if (blocked) {",
+                  "  pm.test.skip('Your current access does not include this request. See its description.', () => {});",
+                  "} else {",
+                  "  pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "  pm.test('Response has data', () => pm.expect(body).to.have.property('data'));",
+                  "  pm.test('Device records returned', () => pm.expect(body.data.assets).to.be.an('array').that.is.not.empty);",
+                  "  pm.test('Components map back to the SBOM', () => pm.expect(body.data.components).to.be.an('array'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
     }
   ]
 }
